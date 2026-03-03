@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Election 2026 – Elections Blockchain Project</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.8.2/web3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ─── Reset & Base ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:        #190019;
+    --surface:   #2B124C;
+    --surface2:  #522B5B;
+    --border:    #854F6C;
+    --accent:    #DFB6B2;
+    --accent2:   #FBE4D8;
+    --gold:      #FBE4D8;
+    --green:     #DFB6B2;
+    --red:       #854F6C;
+    --text:      #FBE4D8;
+    --muted:     #854F6C;
+    --radius:    12px;
+  }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Heebo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Animated Background ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse 80% 50% at 10% 20%, rgba(223,182,178,0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 80%, rgba(251,228,216,0.07) 0%, transparent 60%);
+  }
+
+  /* ─── Layout ─── */
+  .app { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+  .main-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    text-align: center;
+    padding: 40px 0 32px;
+    position: relative;
+  }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(223,182,178,0.12);
+    border: 1px solid rgba(223,182,178,0.3);
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 12px;
+    color: var(--accent2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #FBE4D8 30%, #DFB6B2 80%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+  .header p { color: var(--muted); font-size: 1rem; }
+
+  /* ─── Dashboard Sidebar (left column) ─── */
+  .dashboard-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: sticky;
+    top: 24px;
+  }
+  .dashboard-section {
+    margin-bottom: 0;
+  }
+  .dashboard-section + .dashboard-section {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .dashboard-section-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .wallet-info { display: flex; align-items: center; gap: 10px; }
+  .wallet-dot { width: 10px; height: 10px; border-radius: 50%; background: #854F6C; }
+  .wallet-dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+  .wallet-address { font-size: 13px; color: var(--muted); font-family: monospace; }
+  .bal-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(251,228,216,0.12);
+    border: 1px solid rgba(251,228,216,0.3);
+    border-radius: 999px;
+    padding: 6px 16px;
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 14px;
+    margin-top: 12px;
+  }
+  .stat-item {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .stat-item:last-child { margin-bottom: 0; }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-value { font-size: 14px; font-weight: 700; }
+
+  /* ─── Status Banner ─── */
+  .status-banner {
+    padding: 12px 18px;
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    font-weight: 500;
+    font-size: 14px;
+    display: none;
+    align-items: center; gap: 10px;
+  }
+  .status-banner.show { display: flex; }
+  .status-banner.info    { background: rgba(223,182,178,0.12); border: 1px solid rgba(223,182,178,0.3); color: #FBE4D8; }
+  .status-banner.success { background: rgba(223,182,178,0.12); border: 1px solid rgba(223,182,178,0.3); color: #DFB6B2; }
+  .status-banner.error   { background: rgba(133,79,108,0.12);  border: 1px solid rgba(133,79,108,0.3);  color: #DFB6B2; }
+  .status-banner.warn    { background: rgba(251,228,216,0.12); border: 1px solid rgba(251,228,216,0.3); color: #FBE4D8; }
+
+  /* ─── Election Status (inside dashboard) ─── */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px; font-weight: 600;
+  }
+  .status-pill.inactive { background: rgba(133,79,108,0.2); color: var(--muted); border: 1px solid #522B5B; }
+  .status-pill.active   { background: rgba(223,182,178,0.15); color: var(--green); border: 1px solid rgba(223,182,178,0.4); }
+  .status-pill.ended    { background: rgba(133,79,108,0.15);  color: var(--red);   border: 1px solid rgba(133,79,108,0.4);  }
+  .timer { font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .timer-label { font-size: 11px; color: var(--muted); text-align: center; }
+
+  /* ─── Tabs Container ─── */
+  .tab-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1; padding: 10px 8px;
+    background: none; border: none; border-radius: 8px;
+    color: var(--muted); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Heebo', sans-serif;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--border); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .tab-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+  .tab-content .card {
+    border: none;
+    padding: 0;
+    margin-bottom: 0;
+    padding-bottom: 20px;
+    background: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .tab-content .card:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .tab-content .card + .card {
+    padding-top: 20px;
+  }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    background: rgba(223,182,178,0.15);
+  }
+
+  /* ─── Form Rows ─── */
+  .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+  label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+  input[type=text], input[type=number], input[type=datetime-local] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Heebo', sans-serif;
+    width: 100%;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  /* ─── Buttons ─── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 20px;
+    border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600;
+    font-family: 'Heebo', sans-serif;
+    cursor: pointer; transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+  .btn-primary  { background: var(--accent); color: #190019; }
+  .btn-primary:not(:disabled):hover { background: #854F6C; }
+  .btn-purple   { background: var(--accent2); color: #190019; }
+  .btn-purple:not(:disabled):hover  { background: #DFB6B2; }
+  .btn-green    { background: var(--green); color: #190019; }
+  .btn-green:not(:disabled):hover   { background: #854F6C; }
+  .btn-orange   { background: #854F6C; color: #FBE4D8; }
+  .btn-orange:not(:disabled):hover  { background: #522B5B; }
+  .btn-ghost    { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:not(:disabled):hover   { color: var(--text); border-color: #DFB6B2; }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-full { width: 100%; }
+
+  /* ─── Candidate Cards ─── */
+  .candidates-grid { display: flex; flex-direction: column; gap: 12px; }
+  .candidate-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    transition: border-color 0.2s;
+  }
+  .candidate-card:hover { border-color: #DFB6B2; }
+  .candidate-rank {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    flex-shrink: 0;
+  }
+  .candidate-rank.gold   { background: rgba(251,228,216,0.2); color: var(--gold); border: 1px solid rgba(251,228,216,0.4); }
+  .candidate-rank.silver { background: rgba(223,182,178,0.2); color: #DFB6B2; border: 1px solid rgba(223,182,178,0.3); }
+  .candidate-rank.bronze { background: rgba(133,79,108,0.2);   color: #854F6C; border: 1px solid rgba(133,79,108,0.3); }
+  .candidate-info { flex: 1; }
+  .candidate-name { font-weight: 700; font-size: 15px; }
+  .candidate-party { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .candidate-opinions { font-size: 11px; color: #854F6C; margin-top: 4px; }
+  .candidate-votes { font-size: 22px; font-weight: 900; color: var(--accent); text-align: right; }
+  .candidate-votes span { font-size: 11px; color: var(--muted); font-weight: 400; display: block; text-align: right; }
+
+  /* Opinion bars */
+  .opinion-bars { display: flex; gap: 6px; margin-top: 6px; }
+  .obar-wrap { flex: 1; }
+  .obar-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .obar-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .obar-fill  { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.6s ease; }
+
+  /* ─── Winner Banner ─── */
+  .winner-banner {
+    background: linear-gradient(135deg, rgba(251,228,216,0.15), rgba(223,182,178,0.1));
+    border: 1px solid rgba(251,228,216,0.35);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .winner-crown { font-size: 3rem; margin-bottom: 10px; }
+  .winner-name  { font-size: 2rem; font-weight: 900; color: var(--gold); }
+  .winner-party { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .winner-votes { font-size: 14px; color: var(--green); margin-top: 8px; font-weight: 600; }
+
+  /* ─── Slider Inputs ─── */
+  .slider-group { margin-bottom: 18px; }
+  .slider-label-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .slider-label { font-size: 13px; font-weight: 600; }
+  .slider-value {
+    font-size: 13px; font-weight: 700; color: var(--accent2);
+    background: rgba(251,228,216,0.12); border-radius: 4px; padding: 1px 8px;
+  }
+  input[type=range] {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 3px;
+    background: var(--border); outline: none; cursor: pointer;
+    border: none; padding: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 6px rgba(223,182,178,0.6);
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:active { transform: scale(1.3); }
+
+  /* ─── Proximity Result ─── */
+  .proximity-result {
+    background: rgba(251,228,216,0.12);
+    border: 1px solid rgba(251,228,216,0.3);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+    display: none;
+  }
+  .proximity-result.show { display: block; }
+  .prox-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .prox-match { font-size: 15px; font-weight: 700; color: #FBE4D8; }
+
+  /* ─── Section hidden/visible ─── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ─── Divider ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ─── Loading Spinner ─── */
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(251,228,216,0.3);
+    border-top-color: #FBE4D8;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 800px) {
+    .main-layout {
+      grid-template-columns: 1fr;
+    }
+    .dashboard-bar {
+      position: static;
+    }
+    .tabs { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">⛓️ Blockchain Elections</div>
+    <h1> Election 2026</h1>
+  </div>
+
+  <!-- Status Banner -->
+  <div class="status-banner" id="statusBanner">
+    <span id="statusIcon">ℹ️</span>
+    <span id="statusMsg"></span>
+  </div>
+
+  <div class="main-layout">
+
+  <!-- Left Column: Dashboard Sidebar -->
+  <div class="dashboard-bar" id="electionStatusCard">
+
+    <!-- Wallet -->
+    <div class="dashboard-section">
+      <div class="dashboard-section-label">Wallet</div>
+      <div class="wallet-info">
+        <div class="wallet-dot" id="walletDot"></div>
+        <div>
+          <div style="font-size:13px;font-weight:600;" id="walletLabel">Not Connected</div>
+          <div class="wallet-address" id="walletAddress">–</div>
+        </div>
+      </div>
+      <div class="bal-badge">
+        💰<span id="balBalance">0</span> BAL
+      </div>
+    </div>
+
+    <!-- Election Status -->
+    <div class="dashboard-section">
+      <div class="dashboard-section-label">Election Status</div>
+      <div class="status-pill inactive" id="statusPill" style="margin-bottom:16px;">⏸ Not Configured</div>
+      <div style="text-align:center;margin-bottom:0;">
+        <div class="timer" id="timerDisplay">--:--:--</div>
+        <div class="timer-label" id="timerLabel">Remaining Time</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="dashboard-section">
+      <div class="dashboard-section-label">Stats</div>
+      <div class="stat-item">
+        <span class="stat-label">Total Candidates</span>
+        <span class="stat-value" id="candidateCountDisplay">–</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Total Votes</span>
+        <span class="stat-value" id="totalVotesDisplay">–</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right Column: Tabs -->
+  <div class="tab-container">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('admin')">Admin Panel</button>
+      <button class="tab" onclick="switchTab('vote')">Voters Panel</button>
+      <button class="tab" onclick="switchTab('results')">Results Panel</button>
+    </div>
+    <div class="tab-divider"></div>
+    <div class="tab-content">
+
+  <!-- ═══════════ TAB: VOTE ═══════════ -->
+  <div class="tab-panel" id="tab-vote">
+
+    <!-- Direct Vote -->
+    <div class="card">
+      <div class="card-title">
+       Regular Voting
+      </div>
+      <div id="candidatesList"><div style="color:var(--muted);text-align:center;padding:20px;">Loading candidates...</div></div>
+    </div>
+
+    <!-- Smart / Anonymous Vote -->
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon" style="background:rgba(251,228,216,0.15);"></div>
+        Anonymous Voting – Proximity
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6;">
+        Rate your stance on 5 topics. The system will find the closest matching candidate and vote on your behalf –
+        <strong style="color:var(--text);">without revealing who you voted for.</strong>
+      </p>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Finance 📈</span>
+          <span class="slider-value" id="val0">50</span>
+        </div>
+        <input type="range" min="1" max="100" value="50" id="op0" oninput="document.getElementById('val0').innerText=this.value">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Defence 🪖</span>
+          <span class="slider-value" id="val1">50</span>
+        </div>
+        <input type="range" min="1" max="100" value="50" id="op1" oninput="document.getElementById('val1').innerText=this.value">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Transportation 🚆</span>
+          <span class="slider-value" id="val2">50</span>
+        </div>
+        <input type="range" min="1" max="100" value="50" id="op2" oninput="document.getElementById('val2').innerText=this.value">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Education 📚</span>
+          <span class="slider-value" id="val3">50</span>
+        </div>
+        <input type="range" min="1" max="100" value="50" id="op3" oninput="document.getElementById('val3').innerText=this.value">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <span class="slider-label">Healthcare 🏥</span>
+          <span class="slider-value" id="val4">50</span>
+        </div>
+        <input type="range" min="1" max="100" value="50" id="op4" oninput="document.getElementById('val4').innerText=this.value">
+      </div>
+
+      <!-- Preview closest match (off-chain, before voting) -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="previewMatch()">Preview (No Vote)</button>
+        <button class="btn btn-purple" onclick="voteByProximity()" id="smartVoteBtn">Anonymous Vote ✨</button>
+      </div>
+
+      <div class="proximity-result" id="proximityResult">
+        <div class="prox-title">Suggested Match (by Euclidean distance squared):</div>
+        <div class="prox-match" id="proxMatch">–</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">ⓘ In smart anonymous voting, the final choice is made by the smart contract and is not visible to the voter</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════ ADMIN ═══════════ -->
+  <div class="tab-panel active" id="tab-admin">
+
+    <!-- 1. Merkle Root (Voter Registry) -->
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon">🌳</div>
+        Voter Registry – Merkle Tree
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;">
+       Demo: The system automatically generates a Merkle Root for your account.
+        In a real election, the admin would generate a Merkle Tree off-chain from the list of registered voters and set the root here.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="setAutoRoot()">🌳 Set Auto Root</button>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);" id="merkleDisplay">–</div>
+    </div>
+
+    <!-- 2. Add Candidate -->
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon">➕</div>
+        Add Candidate
+      </div>
+      <!-- ⚠️ At least 2 candidates are required in order to start the elections -->
+      <div style="font-size:13px;color:var(--accent);margin-bottom:14px;padding:10px 14px;background:rgba(223,182,178,0.10);border:1px solid rgba(223,182,178,0.25);border-radius:8px;">
+        ⚠️ You need at least <strong>2 candidates</strong> in order to start the elections.
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Candidate Name</label>
+          <input type="text" id="candName" placeholder="e.g. John Smith">
+        </div>
+        <div class="form-group">
+          <label>Party</label>
+          <input type="text" id="candParty" placeholder="e.g. Blue Party">
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;margin-top:4px;">
+        Policy positions (1–100): Economy, Security, Environment, Education, Healthcare
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>💰 Economy</label>
+          <input type="number" id="op_eco" placeholder="1-100" min="1" max="100" value="50">
+        </div>
+        <div class="form-group">
+          <label>🛡️ Security</label>
+          <input type="number" id="op_sec" placeholder="1-100" min="1" max="100" value="50">
+        </div>
+        <div class="form-group">
+          <label>🌱 Environment</label>
+          <input type="number" id="op_env" placeholder="1-100" min="1" max="100" value="50">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>📚 Education</label>
+          <input type="number" id="op_edu" placeholder="1-100" min="1" max="100" value="50">
+        </div>
+        <div class="form-group">
+          <label>🏥 Healthcare</label>
+          <input type="number" id="op_hea" placeholder="1-100" min="1" max="100" value="50">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addCandidate()">➕ Add Candidate to Contract</button>
+    </div>
+
+    <!-- 3. Configure Election Time Window -->
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon">⏳</div>
+        Set The Election Time Window
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date And Time</label>
+          <input type="datetime-local" id="electionStartDT">
+        </div>
+        <div class="form-group">
+          <label>End Date And Time</label>
+          <input type="datetime-local" id="electionEndDT">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-orange" onclick="configureElection()">🕒 Start Election By Time Window</button>
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">Or – Start now by minutes:</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <input type="number" id="quickDuration" value="10" min="1" max="1440" style="width:100px;">
+        <span style="font-size:13px;color:var(--muted);">minutes</span>
+        <button class="btn btn-green" onclick="startNow()">▶️▶️ Start Elections</button>
+      </div>
+    </div>
+
+    
+    <!-- 5. Contract Addresses (disabled / read-only) -->
+    <div class="card" style="opacity:0.3;pointer-events:none;">
+      <div class="card-title">
+        <div class="card-title-icon">📋</div>
+        Contract Addresses
+        <span style="margin-left:auto;font-size:11px;color:var(--muted);font-weight:400;">🔒 Locked</span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Election Contract Address</label>
+          <input type="text" id="electionAddr" placeholder="0x..." disabled>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>BAL Token Contract Address</label>
+          <input type="text" id="tokenAddr" placeholder="0x..." disabled>
+        </div>
+      </div>
+      
+    </div>
+
+  </div>
+
+  <!-- ═══════════ TAB: RESULTS ═══════════ -->
+  <div class="tab-panel" id="tab-results">
+
+    <!-- Winner Banner (shown after election ends) -->
+    <div class="winner-banner" id="winnerBanner" style="display:none;">
+      <div class="winner-crown">👑</div>
+      <div class="winner-name" id="winnerName">–</div>
+      <div class="winner-party" id="winnerParty">–</div>
+      <div class="winner-votes" id="winnerVotes">–</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-icon">🏆</div>
+          Results
+        <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="loadResults()">Refresh</button>
+      </div>
+      <div id="resultsList"><div style="color:var(--muted);text-align:center;padding:20px;">Click Refresh to load results</div></div>
+    </div>
+
+  </div>
+
+    </div><!-- /tab-content -->
+  </div><!-- /tab-container -->
+
+  </div><!-- /main-layout -->
+
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════
+//  CONFIGURATION – update after deployment
+// ════════════════════════════════════════════════
+const CONFIG = {
+  ELECTION_ADDRESS : "0x385d0a2B18931f04740B6EA52e2DfB8e3fb9e5a2",
+  TOKEN_ADDRESS    : "0x349471c56ED0e64045754686aA1080dB282b59C1",
+};
+
+// ════════════════════════════════════════════════
+//  ABIs
+// ════════════════════════════════════════════════
+const ELECTION_ABI = [
+  {"inputs":[{"internalType":"address","name":"_tokenAddress","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},
+  {"inputs":[{"internalType":"string","name":"_name","type":"string"},{"internalType":"string","name":"_party","type":"string"},{"internalType":"uint256[5]","name":"_opinions","type":"uint256[5]"}],"name":"addCandidate","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_startTimestamp","type":"uint256"},{"internalType":"uint256","name":"_endTimestamp","type":"uint256"}],"name":"configureElection","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_durationMinutes","type":"uint256"}],"name":"startElectionNow","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"bytes32","name":"_root","type":"bytes32"}],"name":"setMerkleRoot","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_candidateId","type":"uint256"},{"internalType":"bytes32[]","name":"_proof","type":"bytes32[]"}],"name":"vote","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256[5]","name":"_voterOpinions","type":"uint256[5]"},{"internalType":"bytes32[]","name":"_proof","type":"bytes32[]"}],"name":"voteByProximity","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"admin","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getCandidatesCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_index","type":"uint256"}],"name":"getCandidate","outputs":[{"internalType":"uint256","name":"id","type":"uint256"},{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"party","type":"string"},{"internalType":"uint256","name":"voteCount","type":"uint256"},{"internalType":"uint256[5]","name":"opinions","type":"uint256[5]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getRankedResults","outputs":[{"internalType":"uint256[]","name":"ids","type":"uint256[]"},{"internalType":"string[]","name":"names","type":"string[]"},{"internalType":"string[]","name":"parties","type":"string[]"},{"internalType":"uint256[]","name":"voteCounts","type":"uint256[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getWinner","outputs":[{"internalType":"uint256","name":"winnerId","type":"uint256"},{"internalType":"string","name":"winnerName","type":"string"},{"internalType":"string","name":"winnerParty","type":"string"},{"internalType":"uint256","name":"winnerVotes","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getTestRootAndProof","outputs":[{"internalType":"bytes32","name":"root","type":"bytes32"},{"internalType":"bytes32[]","name":"proof","type":"bytes32[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"electionStart","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"electionEnd","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"electionConfigured","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"isActive","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"isEnded","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"timeRemaining","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"merkleRoot","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"hasVoted","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+];
+
+const TOKEN_ABI = [
+  {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+];
+
+// ════════════════════════════════════════════════
+//  State
+// ════════════════════════════════════════════════
+let web3, account, election, token;
+let timerInterval = null;
+let candidatesCache = [];
+
+// ════════════════════════════════════════════════
+//  Init
+// ════════════════════════════════════════════════
+window.onload = async () => {
+  // Pre-fill address inputs from config
+  document.getElementById('electionAddr').value = CONFIG.ELECTION_ADDRESS;
+  document.getElementById('tokenAddr').value    = CONFIG.TOKEN_ADDRESS;
+
+  // Set default datetime inputs to now + 5min / +65min
+  const now = new Date();
+  const toLocal = d => new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('electionStartDT').value = toLocal(new Date(now.getTime() + 5*60000));
+  document.getElementById('electionEndDT').value   = toLocal(new Date(now.getTime() + 65*60000));
+
+  if (!window.ethereum) { showStatus('Please install MetaMask to use this DApp', 'error'); return; }
+
+  web3 = new Web3(window.ethereum);
+  try {
+    // Force switch to Sepolia (chainId 0xaa36a7 = 11155111)
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0xaa36a7' }],
+      });
+    } catch (switchError) {
+      // If Sepolia not added yet, add it automatically
+      if (switchError.code === 4902) {
+        await window.ethereum.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: '0xaa36a7',
+            chainName: 'Sepolia Testnet',
+            nativeCurrency: { name: 'SepoliaETH', symbol: 'ETH', decimals: 18 },
+            rpcUrls: ['https://rpc.sepolia.org'],
+            blockExplorerUrls: ['https://sepolia.etherscan.io'],
+          }],
+        });
+      }
+    }
+
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    account = accounts[0];
+    document.getElementById('walletDot').classList.add('connected');
+    document.getElementById('walletLabel').innerText = 'Connected';
+    document.getElementById('walletAddress').innerText = account.slice(0,6)+'...'+account.slice(-4);
+    await loadContracts();
+  } catch(e) { showStatus('User denied wallet access', 'error'); }
+
+  window.ethereum.on('accountsChanged', a => { account = a[0]; refreshAll(); });
+};
+
+async function loadContracts() {
+  const eAddr = document.getElementById('electionAddr').value.trim();
+  const tAddr = document.getElementById('tokenAddr').value.trim();
+  if (!web3.utils.isAddress(eAddr) || !web3.utils.isAddress(tAddr)) {
+    showStatus('Invalid contract addresses', 'error'); return;
+  }
+  election = new web3.eth.Contract(ELECTION_ABI, eAddr);
+  token    = new web3.eth.Contract(TOKEN_ABI,    tAddr);
+  showStatus('Contracts loaded successfully', 'success');
+  await refreshAll();
+}
+
+async function refreshAll() {
+  if (!election || !token || !account) return;
+  await Promise.all([refreshBalance(), refreshElectionStatus(), refreshCandidates()]);
+}
+
+// ════════════════════════════════════════════════
+//  Status
+// ════════════════════════════════════════════════
+function showStatus(msg, type='info') {
+  const icons = { info:'ℹ️', success:'✅', error:'❌', warn:'⚠️' };
+  const banner = document.getElementById('statusBanner');
+  banner.className = `status-banner show ${type}`;
+  document.getElementById('statusIcon').innerText = icons[type] || 'ℹ️';
+  document.getElementById('statusMsg').innerText = msg;
+  if (type === 'success') setTimeout(() => banner.classList.remove('show'), 5000);
+}
+
+// ════════════════════════════════════════════════
+//  Balance
+// ════════════════════════════════════════════════
+async function refreshBalance() {
+  try {
+    const bal = await token.methods.balanceOf(account).call();
+    document.getElementById('balBalance').innerText = parseFloat(web3.utils.fromWei(bal,'ether')).toFixed(1);
+  } catch(e) { console.error('Balance error:', e); }
+}
+
+// ════════════════════════════════════════════════
+//  Election Status & Timer
+// ════════════════════════════════════════════════
+async function refreshElectionStatus() {
+  try {
+    const [configured, active, ended, endTime, count] = await Promise.all([
+      election.methods.electionConfigured().call(),
+      election.methods.isActive().call(),
+      election.methods.isEnded().call(),
+      election.methods.electionEnd().call(),
+      election.methods.getCandidatesCount().call(),
+    ]);
+
+    document.getElementById('candidateCountDisplay').innerText = count;
+    const pill = document.getElementById('statusPill');
+    if (ended) {
+      pill.className = 'status-pill ended'; pill.innerText = '🔴 Ended';
+      clearInterval(timerInterval);
+      document.getElementById('timerDisplay').innerText = '00:00:00';
+      showWinner();
+    } else if (active) {
+      pill.className = 'status-pill active'; pill.innerText = '🟢 Active';
+      startTimer(Number(endTime));
+    } else if (configured) {
+      const startTime = await election.methods.electionStart().call();
+      pill.className = 'status-pill inactive'; pill.innerText = '🟡 Waiting to Open';
+      startCountdownToStart(Number(startTime));
+    } else {
+      pill.className = 'status-pill inactive'; pill.innerText = '⏸ Not Configured';
+    }
+  } catch(e) { console.error(e); }
+}
+
+function startTimer(endTs) {
+  clearInterval(timerInterval);
+  document.getElementById('timerLabel').innerText = 'Time Remaining';
+  timerInterval = setInterval(() => {
+    const rem = endTs - Math.floor(Date.now()/1000);
+    if (rem <= 0) { clearInterval(timerInterval); document.getElementById('timerDisplay').innerText='00:00:00'; refreshElectionStatus(); return; }
+    document.getElementById('timerDisplay').innerText = fmtTime(rem);
+  }, 1000);
+}
+
+function startCountdownToStart(startTs) {
+  clearInterval(timerInterval);
+  document.getElementById('timerLabel').innerText = 'Opens in';
+  timerInterval = setInterval(() => {
+    const rem = startTs - Math.floor(Date.now()/1000);
+    if (rem <= 0) { clearInterval(timerInterval); refreshElectionStatus(); return; }
+    document.getElementById('timerDisplay').innerText = fmtTime(rem);
+  }, 1000);
+}
+
+function fmtTime(sec) {
+  const h = String(Math.floor(sec/3600)).padStart(2,'0');
+  const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return `${h}:${m}:${s}`;
+}
+
+// ════════════════════════════════════════════════
+//  Candidates
+// ════════════════════════════════════════════════
+async function refreshCandidates() {
+  const count = await election.methods.getCandidatesCount().call();
+  candidatesCache = [];
+  for (let i = 0; i < count; i++) {
+    const c = await election.methods.getCandidate(i).call();
+    candidatesCache.push({ id:c.id, name:c.name, party:c.party, voteCount:c.voteCount, opinions:c.opinions });
+  }
+  const totalVotes = candidatesCache.reduce((sum, c) => sum + Number(c.voteCount), 0);
+  document.getElementById('totalVotesDisplay').innerText = totalVotes;
+  renderCandidateVoteList();
+}
+
+function renderCandidateVoteList() {
+  const el = document.getElementById('candidatesList');
+  if (!candidatesCache.length) { el.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">No candidates yet</div>'; return; }
+
+  el.innerHTML = `<div class="candidates-grid">${
+    candidatesCache.map(c => `
+      <div class="candidate-card">
+        <div style="min-width:40px;text-align:center;">
+          <div style="font-size:22px;">${avatarOf(c.name)}</div>
+        </div>
+        <div class="candidate-info">
+          <div class="candidate-name">${c.name}</div>
+          <div class="candidate-party">${c.party || 'Independent'}</div>
+          <div class="opinion-bars">
+            ${['💰','🛡️','🌱','📚','🏥'].map((ico,i)=>`
+              <div class="obar-wrap">
+                <div class="obar-label">${ico}</div>
+                <div class="obar-track"><div class="obar-fill" style="width:${c.opinions[i] || 0}%"></div></div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div style="text-align:left;">
+          <div class="candidate-votes">${c.voteCount}<span>votes</span></div>
+        </div>
+        <button class="btn btn-green btn-sm" onclick="voteDirect(${c.id})">✋</button>
+      </div>
+    `).join('')
+  }</div>`;
+}
+
+function avatarOf(name) {
+  const emojis = ['👩‍🎓','👨‍🦱','🧑‍🦰','👱','🧑‍🎓'];
+  return emojis[(name.charCodeAt(0)||0) % emojis.length];
+}
+
+// ════════════════════════════════════════════════
+//  Voting
+// ════════════════════════════════════════════════
+async function voteDirect(candidateId) {
+  showStatus('Casting direct vote...', 'info');
+  try {
+    const alreadyVoted = await election.methods.hasVoted(account).call();
+    if (alreadyVoted) { showStatus('⚠️ You already voted! Each wallet can only vote once.', 'warn'); return; }
+    const { root, proof } = await getProofData();
+    await election.methods.vote(candidateId, proof).send({ from: account, gas: 200000 });
+    showStatus(`🎉 Vote cast successfully! You received 10 BAL`, 'success');
+    await refreshAll();
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+async function voteByProximity() {
+  const ops = [+document.getElementById('op0').value, +document.getElementById('op1').value, +document.getElementById('op2').value, +document.getElementById('op3').value, +document.getElementById('op4').value];
+  showStatus('Casting smart anonymous vote...', 'info');
+  try {
+    const alreadyVoted = await election.methods.hasVoted(account).call();
+    if (alreadyVoted) { showStatus('⚠️ You already voted! Each wallet can only vote once.', 'warn'); return; }
+    const active = await election.methods.isActive().call();
+    if (!active) { showStatus('⚠️ The election is not currently active.', 'warn'); return; }
+    const { root, proof } = await getProofData();
+    await election.methods.voteByProximity(ops, proof).send({ from: account, gas: 250000 });
+    showStatus('🎉 Anonymous vote cast! You received 10 BAL – choice stored in the contract without disclosure', 'success');
+    await refreshAll();
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+function previewMatch() {
+  const ops = [+document.getElementById('op0').value, +document.getElementById('op1').value, +document.getElementById('op2').value, +document.getElementById('op3').value, +document.getElementById('op4').value];
+  if (!candidatesCache.length) { showStatus('No candidates to compare', 'warn'); return; }
+
+  let best = null, bestDist = Infinity;
+  candidatesCache.forEach(c => {
+    let dist = 0;
+    for (let j = 0; j < 5; j++) { const d = ops[j] - Number(c.opinions[j] || 0); dist += d*d; }
+    if (dist < bestDist) { bestDist = dist; best = c; }
+  });
+
+  const score = Math.max(0, 100 - Math.round(Math.sqrt(bestDist) / Math.sqrt(5*99*99) * 100));
+  const res = document.getElementById('proximityResult');
+  document.getElementById('proxMatch').innerHTML =
+    `<strong>${best.name}</strong> (${best.party||'Independent'}) — Match score: <span style="color:var(--green)">${score}/100</span>`;
+  res.classList.add('show');
+}
+
+async function getProofData() {
+  const data = await election.methods.getTestRootAndProof().call({ from: account });
+  return { root: data.root, proof: data.proof };
+}
+
+// ════════════════════════════════════════════════
+//  Admin Functions
+// ════════════════════════════════════════════════
+async function addCandidate() {
+  const name  = document.getElementById('candName').value.trim();
+  const party = document.getElementById('candParty').value.trim();
+  const eco   = +document.getElementById('op_eco').value;
+  const sec   = +document.getElementById('op_sec').value;
+  const env   = +document.getElementById('op_env').value;
+  const edu   = +document.getElementById('op_edu').value;
+  const hea   = +document.getElementById('op_hea').value;
+  if (!name) { showStatus('Enter candidate name', 'warn'); return; }
+  showStatus('Adding candidate...', 'info');
+  try {
+    await election.methods.addCandidate(name, party || 'Independent', [eco, sec, env, edu, hea]).send({ from: account, gas: 300000 });
+    showStatus(`✅ Candidate "${name}" added successfully!`, 'success');
+    document.getElementById('candName').value = '';
+    document.getElementById('candParty').value = '';
+    await refreshCandidates();
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+async function configureElection() {
+  const startVal = document.getElementById('electionStartDT').value;
+  const endVal   = document.getElementById('electionEndDT').value;
+  if (!startVal || !endVal) { showStatus('Select dates', 'warn'); return; }
+  const startTs = Math.floor(new Date(startVal).getTime()/1000);
+  const endTs   = Math.floor(new Date(endVal).getTime()/1000);
+  if (startTs >= endTs) { showStatus('End date must be after start date', 'warn'); return; }
+  showStatus('Setting time window...', 'info');
+  try {
+    await election.methods.configureElection(startTs, endTs).send({ from: account, gas: 150000 });
+    showStatus('✅ Time window configured successfully!', 'success');
+    await refreshElectionStatus();
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+async function startNow() {
+  const mins = +document.getElementById('quickDuration').value;
+  if (!mins || mins < 1) { showStatus('Enter a valid number of minutes', 'warn'); return; }
+  showStatus('Starting election...', 'info');
+  try {
+    await election.methods.startElectionNow(mins).send({ from: account, gas: 150000 });
+    showStatus(`✅ Election started! Closing in ${mins} minutes`, 'success');
+    await refreshElectionStatus();
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+async function setAutoRoot() {
+  showStatus('Setting Merkle Root...', 'info');
+  try {
+    const data = await election.methods.getTestRootAndProof().call({ from: account });
+    await election.methods.setMerkleRoot(data.root).send({ from: account, gas: 100000 });
+    document.getElementById('merkleDisplay').innerText = 'Root: ' + data.root;
+    showStatus('✅ Merkle Root set!', 'success');
+  } catch(e) { showStatus('Error: ' + (e.message||e), 'error'); }
+}
+
+// ════════════════════════════════════════════════
+//  Results
+// ════════════════════════════════════════════════
+async function loadResults() {
+  try {
+    const res = await election.methods.getRankedResults().call();
+    const ids = res.ids, names = res.names, parties = res.parties, votes = res.voteCounts;
+    const rankClasses = ['gold','silver','bronze'];
+    const rankEmojis  = ['🥇','🥈','🥉'];
+
+    const html = `<div class="candidates-grid">${
+      ids.map((id,i) => `
+        <div class="candidate-card">
+          <div class="candidate-rank ${rankClasses[i]||''}">${rankEmojis[i]||i+1}</div>
+          <div class="candidate-info">
+            <div class="candidate-name">${names[i]}</div>
+            <div class="candidate-party">${parties[i]||'Independent'}</div>
+          </div>
+          <div class="candidate-votes">${votes[i]}<span>votes</span></div>
+        </div>
+      `).join('')
+    }</div>`;
+
+    document.getElementById('resultsList').innerHTML = html;
+  } catch(e) { showStatus('Error loading results: '+(e.message||e), 'error'); }
+}
+
+async function showWinner() {
+  try {
+    const w = await election.methods.getWinner().call();
+    const banner = document.getElementById('winnerBanner');
+    document.getElementById('winnerName').innerText  = w.winnerName;
+    document.getElementById('winnerParty').innerText = w.winnerParty || 'Independent';
+    document.getElementById('winnerVotes').innerText = `${w.winnerVotes} votes`;
+    banner.style.display = 'block';
+    await loadResults();
+    switchTab('results');
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════════════
+//  Tabs
+// ════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['admin','vote','results'];
+    t.classList.toggle('active', names[i] === tab);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if (tab === 'results') loadResults();
+}
+</script>
+</body>
+</html>
